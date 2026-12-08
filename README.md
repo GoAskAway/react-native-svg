@@ -1,6 +1,6 @@
-# @boomsi/react-native-svg
+# @goaskaway/react-native-svg
 
-A personal fork of [`react-native-svg`](https://github.com/software-mansion/react-native-svg), based on **v15.15.5**.
+GoAskAway's fork of [`react-native-svg`](https://github.com/software-mansion/react-native-svg), based on **v15.15.5**.
 
 ## Changes vs. upstream
 
@@ -22,7 +22,7 @@ A personal fork of [`react-native-svg`](https://github.com/software-mansion/reac
 Drop-in replacement for `react-native-svg`:
 
 ```bash
-npm install @boomsi/react-native-svg
+npm install @goaskaway/react-native-svg@goaskaway
 ```
 
 Windows Fabric hosts additionally need to build `RNSVG.dll` from the package's `windows/` directory.

@@ -2,10 +2,10 @@
   "version": "15.15.5-goaskaway.1",
   "name": "@goaskaway/react-native-svg",
   "description": "SVG library for react-native — fork of react-native-svg with Windows Fabric text rendering fixes",
-  "homepage": "https://github.com/boomsi/react-native-svg#readme",
+  "homepage": "https://github.com/GoAskAway/react-native-svg#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/boomsi/react-native-svg.git"
+    "url": "git+https://github.com/GoAskAway/react-native-svg.git"
   },
   "license": "MIT",
   "main": "lib/commonjs/index.js",
