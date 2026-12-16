@@ -118,6 +118,35 @@ function MaskWithText() {
 }
 MaskWithText.title = 'Svg with with text and a mask with gradient';
 
+function MaskedConnection() {
+  return (
+    <View style={styles.container}>
+      <Svg width={200} height={100} viewBox="0 0 200 100">
+        <Defs>
+          <Mask
+            id="connection"
+            maskUnits="userSpaceOnUse"
+            x={0}
+            y={0}
+            width={200}
+            height={100}>
+            <Rect width={200} height={100} fill="white" />
+          </Mask>
+        </Defs>
+        <Path
+          d="M100 55V90"
+          stroke="blue"
+          strokeWidth={3}
+          mask="url(#connection)"
+        />
+        <Circle cx={100} cy={55} r={4} fill="blue" />
+        <Circle cx={100} cy={90} r={4} fill="blue" />
+      </Svg>
+    </View>
+  );
+}
+MaskedConnection.title = 'Masked line should connect both dots';
+
 const icon = (
   <Svg width="30" height="30" viewBox="-10 -10 120 120">
     <Rect x={-10} y={-10} width={120} height={120} fill="blue" />
@@ -132,6 +161,6 @@ const icon = (
     <Circle cx={50} cy={50} r={50} fill="purple" mask="url(#myMask)" />
   </Svg>
 );
-const samples = [SimpleMask, AnotherMask, MaskWithText];
+const samples = [SimpleMask, AnotherMask, MaskWithText, MaskedConnection];
 
 export {icon, samples};

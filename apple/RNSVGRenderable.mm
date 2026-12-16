@@ -408,11 +408,8 @@ UInt32 saturate(CGFloat value)
       CGContextRelease(bcontext);
       free(pixels);
 
-      // Both bitmaps are aligned to their own origin, so blending them is a
-      // plain 1:1 composite within the rect's space.
-      CGRect local = {CGPointZero, rect.size};
-
 #if !TARGET_OS_OSX // [macOS]
+      CGRect local = {CGPointZero, rect.size};
       UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
       format.scale = scale;
       UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:rect.size format:format];
@@ -431,9 +428,12 @@ UInt32 saturate(CGFloat value)
 
       [self drawBackImage:blendedImage.CGImage deviceRect:deviceRect ctm:currentCTM inContext:context];
 #else // [macOS
-      // Blend current element and mask
-      RNSVGUIGraphicsBeginImageContextWithOptions(rect.size, NO, scale);
+      // Use whole device pixels to avoid resampling at fractional viewBox scales.
+      CGRect local = {CGPointZero, deviceRect.size};
+      RNSVGUIGraphicsBeginImageContextWithOptions(local.size, NO, 1.0);
       CGContextRef newContext = UIGraphicsGetCurrentContext();
+      // Both images already have device orientation. Undo the context's Y flip.
+      CGContextConcatCTM(newContext, CGAffineTransformInvert(CGContextGetCTM(newContext)));
 
       CGContextSetBlendMode(newContext, kCGBlendModeCopy);
       CGContextDrawImage(newContext, local, maskImage);
