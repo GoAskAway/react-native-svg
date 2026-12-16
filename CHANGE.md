@@ -316,6 +316,13 @@ codegen 因此为这五个字段生成 `std::vector<Float>`；而 `RNSVGFabricCo
 重载（转成 `NSArray<NSNumber *>`）。`inlineSize` / `textLength` 等仍是 `UnsafeMixed`
 （`folly::dynamic`），原重载继续覆盖；`matrix` 等本就是 vector 的字段不受影响。
 
+## Apple 平台 feOffset 纵向百分比偏移
+
+iOS 和 macOS 共用的 `RNSVGFeOffset` 曾按宽度计算 `dy`。现在 `dx` 按宽度、
+`dy` 按高度计算，数值偏移保持不变。Filters → FeOffset 示例使用 250 × 200 的
+viewBox，`dx="20%"` 和 `dy="25%"` 都应为 50，蓝色矩形左上角与小黑框右下角重合。
+这里仅修正长度换算，macOS 滤镜裁剪和重复缩放由 PR #2 单独处理。
+
 ## macOS 遮罩合成时连线与箭头分离（[PR #1](https://github.com/GoAskAway/react-native-svg/pull/1)）
 
 ### 复现与原因

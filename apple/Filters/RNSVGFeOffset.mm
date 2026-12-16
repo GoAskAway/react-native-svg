@@ -108,7 +108,7 @@ using namespace facebook::react;
   [filter setValue:inputImage forKey:@"inputImage"];
 
   CGFloat dx = [self relativeOnWidth:self.dx];
-  CGFloat dy = [self relativeOnWidth:self.dy];
+  CGFloat dy = [self relativeOnHeight:self.dy];
 
   // reset ctm translation
   CGAffineTransform contextTransform = CGAffineTransformConcat(ctm, CGAffineTransformMakeTranslation(-ctm.tx, -ctm.ty));

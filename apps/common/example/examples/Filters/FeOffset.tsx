@@ -3,9 +3,10 @@ import {FeOffset, Filter, Rect, Svg} from 'react-native-svg';
 
 function ReferenceExample() {
   return (
-    <Svg width="200" height="200">
+    <Svg width="250" height="200" viewBox="0 0 250 200">
       <Filter id="offset" width="180" height="180">
-        <FeOffset dx="50" dy="50" />
+        {/* Both offsets resolve to 50 on this non-square viewBox. */}
+        <FeOffset dx="20%" dy="25%" />
       </Filter>
 
       <Rect x="0" y="0" width="100" height="100" stroke="black" fill="red" />
@@ -22,7 +23,7 @@ function ReferenceExample() {
     </Svg>
   );
 }
-ReferenceExample.title = 'Offset';
+ReferenceExample.title = 'Percentage offset (50, 50)';
 
 const icon = (
   <Svg height="30" width="30" viewBox="0 0 20 20">
