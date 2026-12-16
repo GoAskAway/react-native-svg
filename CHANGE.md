@@ -315,3 +315,50 @@ codegen 因此为这五个字段生成 `std::vector<Float>`；而 `RNSVGFabricCo
 给 `RNSVGConvertFollyDynamicToId` 增加 `const std::vector<facebook::react::Float> &`
 重载（转成 `NSArray<NSNumber *>`）。`inlineSize` / `textLength` 等仍是 `UnsafeMixed`
 （`folly::dynamic`），原重载继续覆盖；`matrix` 等本就是 vector 的字段不受影响。
+
+## macOS 遮罩合成时连线与箭头分离（[PR #1](https://github.com/GoAskAway/react-native-svg/pull/1)）
+
+### 复现与原因
+
+```d2
+table: {
+  grid-columns: 2
+  a: A
+  b: B
+}
+
+table -> c
+```
+
+箭头在 c 上方，线段却出现在 A、B 之间。D2 给线段加了全白遮罩。
+`RNSVGRenderable` 在合成结束、恢复绘图状态后单独绘制箭头，所以只有线段错位。
+这个例子把连线放在画布下半部，容易看出翻转。居中的竖线翻转后可能看起来完全正常。
+
+`RNSVGUIKit.macos.mm` 的 `RNSVGUIGraphicsBeginImageContextWithOptions` 会翻转 Y 轴。
+内容和遮罩位图已经按设备坐标绘制，合成时沿用该变换会再翻转一次。
+`RNSVGRenderable.mm` 在 macOS 合成前抵消新上下文的初始变换，只应用位图缩放。
+保留公共上下文创建逻辑，避免改变其他调用方的坐标系。
+
+### 验证
+
+- 独立 AppKit / Core Graphics 测试使用仓库的上下文创建和合成代码。画布高 354，
+  内层 viewBox 从 y = -1 开始。按画布逻辑坐标计，1× 和 2× 的线段范围
+  均从 `[71,165)` 恢复到预期的 `[189,283)`。
+- 手动回归入口为 Mask 示例中的 `Masked line should connect both dots`。
+  蓝线应连接下半部两个圆点。完整 macOS 应用尚未实测。
+
+### 同类问题排查（待修复，未包含在 PR #1 的代码改动中）
+
+下列结果来自独立测试，使用 100 × 100 的逻辑画布，模拟已含屏幕倍率的
+设备变换（CTM）。表中取 Y 轴正向的 CTM，行号从位图顶部开始计算。
+
+| 路径 | 输入 | 实测 | 预期 |
+| --- | --- | --- | --- |
+| `RNSVGFilter.mm` 的裁剪遮罩 | 1×，矩形 (10,60,20,20) | 像素行 `[60,80)` | `[20,40)` |
+| 同上 | 2×，同一矩形 | 0 个可见像素 | `[40,80)`，共 1600 个像素 |
+| `RNSVGFeOffset.mm` 的偏移 | 2×，dx = 3，dy = 5 | (12,20) 像素 | (6,10) 像素 |
+
+裁剪路径已通过 CTM 转成设备坐标，`openContext:` 又保留 Y 翻转并叠加屏幕倍率。
+`feOffset` 也在应用 CTM 前额外乘了一次屏幕倍率。
+仅在对照测试中重置裁剪上下文变换、让偏移量只经过一次 CTM 的线性部分后，
+1×、2× 和两种 Y 轴方向下的结果均符合预期。仍需在宿主中验证完整滤镜链。
