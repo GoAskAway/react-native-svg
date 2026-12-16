@@ -1,5 +1,24 @@
 # CHANGE
 
+## Windows Fabric / Paper 的单步 feOffset
+
+两套 Windows 渲染器都将原生 Filter 和 FeOffset 注册为不支持的组件。
+在 Windows 的 Svg 渲染入口，先收集同一棵 SVG 中的滤镜定义，再为引用方生成
+两套渲染器都支持的 G 和 ClipPath。内层组平移，外层组按滤镜区域与
+feOffset 子区域的交集裁剪。裁剪框保持原位，多个引用各自计算区域和 ID。
+
+- 支持 JSX 与 SvgXml 中直接声明的单个 feOffset，输入为 SourceGraphic 或省略。
+  支持前向引用、Defs、G 和 Fragment。其他滤镜组合保留原有处理。
+- 使用百分比时需要 viewBox 或明确的数值宽高。objectBoundingBox 适用于
+  Rect、Image、Circle、Ellipse。Path 和 G 请显式指定
+  `filterUnits="userSpaceOnUse"`，偏移也使用用户坐标。
+- 读取滤镜引用时合并样式和直接属性。原有变换随裁剪框一起移到外层，只有
+  feOffset 的位移留在内层。Fabric 会单独绘制文字和箭头，因此在遍历时保存
+  祖先组的矩形裁剪与变换，在绘制文字和箭头时按层应用，退出后恢复。
+- 回归示例：在 100 × 100 画布上，矩形 (12,62,30,14) 偏移 (16,7)，
+  再按 (10,60,40,30) 裁剪，预期显示区域为 (28,69,22,14)。
+  `__tests__/windowsOffset.test.tsx` 检查交给原生组件的属性，未覆盖 Direct2D 像素输出。
+
 ## Windows Fabric：SVG 文本不渲染（DWrite 自绘方案）
 
 ### 问题原因

@@ -407,8 +407,11 @@ void RecurseRenderNode(
         RecurseRenderNode(root, child, document, svgElement, childTransform, childCtx);
       } else {
         ID2D1SvgElement &newElement = renderable->Render(*root, document, svgElement);
+        auto clip = renderable->OverlayClip(document);
+        if (clip) root->PushOverlayClip({clip, childTransform});
         CollectMarkerRef(root, renderable.get(), newElement, childTransform);
         RecurseRenderNode(root, child, document, newElement, childTransform, inheritedTextCtx);
+        if (clip) root->PopOverlayClip();
       }
     } else {
       // 嵌套 <svg>（d2 等）：SvgView 不是 RenderableView，上面 try_as 失败会跳过，
@@ -599,6 +602,35 @@ static DWRITE_FONT_WEIGHT ParseFontWeight(const std::wstring &weight) noexcept {
   return DWRITE_FONT_WEIGHT_NORMAL;
 }
 
+// The document clip is no longer active when drawing DirectWrite and marker overlays.
+// Keep the mask in the group's coordinates, before the child offset or marker placement.
+class OverlayLayers {
+ public:
+  OverlayLayers(ID2D1DeviceContext &context, const std::vector<OverlayClipRecord> &clips,
+                const D2D1::Matrix3x2F &viewBox) noexcept : m_context(context), m_count(clips.size()) {
+    for (const auto &clip : clips) {
+      D2D1_LAYER_PARAMETERS1 params{};
+      params.contentBounds = D2D1::InfiniteRect();
+      params.geometricMask = clip.geometry.get();
+      params.maskAntialiasMode = D2D1_ANTIALIAS_MODE_PER_PRIMITIVE;
+      params.maskTransform = clip.transform * viewBox;
+      params.opacity = 1.0f;
+      context.PushLayer(params, nullptr);
+    }
+  }
+
+  ~OverlayLayers() {
+    for (size_t i = 0; i < m_count; ++i) m_context.PopLayer();
+  }
+
+  OverlayLayers(const OverlayLayers &) = delete;
+  OverlayLayers &operator=(const OverlayLayers &) = delete;
+
+ private:
+  ID2D1DeviceContext &m_context;
+  size_t m_count;
+};
+
 void SvgView::DrawTextRecords(
     const winrt::com_ptr<ID2D1DeviceContext> &deviceContext,
     winrt::Windows::Foundation::Size size) noexcept {
@@ -657,6 +689,7 @@ void SvgView::DrawTextRecords(
       top = pos.y - lineH;
     }
 
+    OverlayLayers layers(*deviceContext, rec.clips, vbTransform);
     deviceContext->DrawTextLayout(
         D2D1::Point2F(left, top), textLayout.get(), brush.get(),
         D2D1_DRAW_TEXT_OPTIONS_NONE);
@@ -682,6 +715,7 @@ void SvgView::DrawMarkerRecords(
   std::unordered_map<std::wstring, winrt::com_ptr<ID2D1SvgDocument>> documentCache;
 
   for (auto const &record : m_markerRefs) {
+    OverlayLayers layers(*deviceContext, record.clips, vbTransform);
     struct Slot {
       const std::optional<std::wstring> *id;
       D2D1_POINT_2F point;

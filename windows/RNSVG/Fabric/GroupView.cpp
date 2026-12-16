@@ -34,6 +34,34 @@ struct GroupView : winrt::implements<GroupView, winrt::Windows::Foundation::IIns
     SetCommonSvgProps(svgView, document, element, *props);
   }
 
+  // Offset filters emit a single, untransformed rectangle in the preceding defs.
+  winrt::com_ptr<ID2D1RectangleGeometry> OverlayClip(ID2D1SvgDocument &document) const noexcept override {
+    const auto &id = winrt::get_self<SvgGroupProps>(m_props)->clipPath;
+    if (!id || id->empty()) return {};
+    winrt::com_ptr<ID2D1SvgElement> clip, rect, last;
+    if (FAILED(document.FindElementById(id->c_str(), clip.put()))) return {};
+    if (!clip || clip->IsAttributeSpecified(L"transform")) return {};
+    clip->GetFirstChild(rect.put());
+    clip->GetLastChild(last.put());
+    if (!rect || rect.get() != last.get() || rect->GetTagNameLength() != 4) return {};
+    wchar_t tag[5]{};
+    if (FAILED(rect->GetTagName(tag, 5))) return {};
+    if (std::wstring(tag) != L"rect" || rect->IsAttributeSpecified(L"transform") ||
+        rect->IsAttributeSpecified(L"rx") || rect->IsAttributeSpecified(L"ry")) return {};
+
+    D2D1_SVG_LENGTH x{}, y{}, width{}, height{};
+    auto read = [&](const wchar_t *name, D2D1_SVG_LENGTH &value) {
+      return SUCCEEDED(rect->GetAttributeValue(name, &value)) && value.units == D2D1_SVG_LENGTH_UNITS_NUMBER;
+    };
+    if (!read(L"x", x) || !read(L"y", y) || !read(L"width", width) || !read(L"height", height)) return {};
+    const auto bounds = D2D1::RectF(x.value, y.value, x.value + width.value, y.value + height.value);
+    winrt::com_ptr<ID2D1Factory> factory;
+    document.GetFactory(factory.put());
+    winrt::com_ptr<ID2D1RectangleGeometry> geometry;
+    if (FAILED(factory->CreateRectangleGeometry(&bounds, geometry.put()))) return {};
+    return geometry;
+  }
+
   // g 的 transform matrix（common props.matrix）。RecurseRenderNode 累积父链 matrix
   // 传给子 text 元素，用于算 text 在 SVG 坐标系的位置。
   std::optional<std::vector<float>> GetMatrix() const noexcept override {

@@ -249,6 +249,7 @@ struct __declspec(uuid("a03986c0-b06e-4fb8-a86e-16fcc47b2f31")) RenderableView :
   virtual std::optional<std::vector<float>> GetMatrix() const noexcept { return std::nullopt; }
   // 元素自身的 marker 引用（Path/Line 等支持 marker 的元素覆盖；默认无）。
   virtual MarkerRefs GetMarkerRefs() const noexcept { return {}; }
+  virtual winrt::com_ptr<ID2D1RectangleGeometry> OverlayClip(ID2D1SvgDocument &) const noexcept { return {}; }
 
   void Invalidate(const winrt::Microsoft::ReactNative::ComponentView &view);
 
