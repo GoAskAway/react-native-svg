@@ -21,6 +21,7 @@ import extractViewBox from '../lib/extract/extractViewBox';
 import Shape from './Shape';
 import type { GProps } from './G';
 import G from './G';
+import windowsOffset from './windowsOffset';
 import RNSVGSvgAndroid from '../fabric/AndroidSvgViewNativeComponent';
 import RNSVGSvgIOS from '../fabric/IOSSvgViewNativeComponent';
 import type { Spec } from '../fabric/NativeSvgViewModule';
@@ -187,16 +188,24 @@ export default class Svg extends Shape<SvgProps> {
       props.transform = extractTransformSvgView(props as any);
     }
 
+    const viewport = extractViewBox({ viewBox, preserveAspectRatio });
     const RNSVGSvg = Platform.OS === 'android' ? RNSVGSvgAndroid : RNSVGSvgIOS;
 
     return (
       <RNSVGSvg
         {...props}
         ref={(ref) => this.refMethod(ref as (Svg & NativeMethods) | null)}
-        {...extractViewBox({ viewBox, preserveAspectRatio })}>
+        {...viewport}>
         <G
           {...{
-            children,
+            children:
+              Platform.OS === 'windows'
+                ? windowsOffset(
+                    children,
+                    viewport?.vbWidth ?? width,
+                    viewport?.vbHeight ?? height
+                  )
+                : children,
             style: gStyle,
             font,
             fill,
