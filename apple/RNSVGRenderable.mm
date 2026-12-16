@@ -434,6 +434,10 @@ UInt32 saturate(CGFloat value)
       // Blend current element and mask
       RNSVGUIGraphicsBeginImageContextWithOptions(rect.size, NO, scale);
       CGContextRef newContext = UIGraphicsGetCurrentContext();
+      // The macOS image context flips Y. Both images are already in device
+      // orientation, so keep only the scale when compositing, as on iOS.
+      CGContextConcatCTM(newContext, CGAffineTransformInvert(CGContextGetCTM(newContext)));
+      CGContextConcatCTM(newContext, screenScaleCTM);
 
       CGContextSetBlendMode(newContext, kCGBlendModeCopy);
       CGContextDrawImage(newContext, local, maskImage);
