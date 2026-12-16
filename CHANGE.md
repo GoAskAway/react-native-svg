@@ -12,6 +12,9 @@ feOffset 子区域的交集裁剪。裁剪框保持原位，多个引用各自�
 - 使用百分比时需要 viewBox 或明确的数值宽高。objectBoundingBox 适用于
   Rect、Image、Circle、Ellipse。Path 和 G 请显式指定
   `filterUnits="userSpaceOnUse"`，偏移也使用用户坐标。
+- 读取滤镜引用时合并样式和直接属性。原有变换随裁剪框一起移到外层，只有
+  feOffset 的位移留在内层。Fabric 会单独绘制文字和箭头，因此在遍历时保存
+  祖先组的矩形裁剪与变换，在绘制文字和箭头时按层应用，退出后恢复。
 - 回归示例：在 100 × 100 画布上，矩形 (12,62,30,14) 偏移 (16,7)，
   再按 (10,60,40,30) 裁剪，预期显示区域为 (28,69,22,14)。
   `__tests__/windowsOffset.test.tsx` 检查交给原生组件的属性，未覆盖 Direct2D 像素输出。

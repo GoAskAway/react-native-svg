@@ -55,11 +55,17 @@ struct __declspec(uuid("ed381ffa-461a-48Bf-a3c0-5d9a42eecd30")) ISvgView : publi
   virtual winrt::com_ptr<SvgViewProps> Props() = 0;
 };
 
+struct OverlayClipRecord {
+  winrt::com_ptr<ID2D1RectangleGeometry> geometry;
+  D2D1_MATRIX_3X2_F transform;
+};
+
 // DWrite 自绘文字记录：D2D1 SVG 不支持 text/tspan 元素，DrawSvgDocument 会忽略它们。
 // RecurseRenderNode 遍历到 TSpan 时调 SvgView::AddTextRecord 收集，Draw 在画完形状后
 // 用 DWrite 叠加（累积 transform + viewBox→surface 映射算 surface 坐标）。
 // font/anchor/baseline 已含 Text→TSpan 继承（TextContext），fill 默认黑。
 struct TextRecord {
+  std::vector<OverlayClipRecord> clips;
   std::wstring content;
   std::wstring fontFamily;
   float fontSize{16.0f};
@@ -102,6 +108,7 @@ struct __declspec(uuid("6f2f8a5e-3c1d-4b9a-9e2c-8d4b7a1f0c33")) IMarkerView : pu
 // marker 引用元素（带 marker-start/mid/end 的 path/line）：几何锚点已在元素局部
 // 坐标系算好（端点 + 切线角），绘制时经 accumulatedTransform 映射到根用户坐标。
 struct MarkerRefRecord {
+  std::vector<OverlayClipRecord> clips;
   MarkerRefs refs;
   D2D1_MATRIX_3X2_F accumulatedTransform{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f};
   D2D1_POINT_2F startPoint{0.0f, 0.0f}, endPoint{0.0f, 0.0f};
@@ -155,12 +162,20 @@ struct SvgView : winrt::implements<SvgView, winrt::Windows::Foundation::IInspect
   winrt::com_ptr<SvgViewProps> Props() override { return m_props; }
   winrt::Microsoft::ReactNative::Composition::Theme Theme() const noexcept;
 
+  void PushOverlayClip(OverlayClipRecord clip) { m_overlayClips.push_back(std::move(clip)); }
+  void PopOverlayClip() { m_overlayClips.pop_back(); }
   // RecurseRenderNode 遍历到 TSpan 时调用，收集文字记录供 Draw 用 DWrite 自绘。
-  void AddTextRecord(TextRecord &&record) noexcept { m_textRecords.push_back(std::move(record)); }
+  void AddTextRecord(TextRecord &&record) noexcept {
+    record.clips = m_overlayClips;
+    m_textRecords.push_back(std::move(record));
+  }
 
   // RecurseRenderNode 遍历到 RNSVGMarker / 带 marker 引用的元素时调用（绘图阶段收集）。
   void AddMarkerDef(const winrt::com_ptr<IMarkerView> &view, const winrt::Microsoft::ReactNative::ComponentView &componentView) noexcept;
-  void AddMarkerRef(MarkerRefRecord &&record) noexcept { m_markerRefs.push_back(std::move(record)); }
+  void AddMarkerRef(MarkerRefRecord &&record) noexcept {
+    record.clips = m_overlayClips;
+    m_markerRefs.push_back(std::move(record));
+  }
 
  private:
   void Draw(
@@ -188,6 +203,7 @@ struct SvgView : winrt::implements<SvgView, winrt::Windows::Foundation::IInspect
   winrt::weak_ref<winrt::Microsoft::ReactNative::Composition::ViewComponentView> m_wkView;
   D2D1_SVG_ASPECT_ALIGN m_aspectAlign;
   winrt::com_ptr<SvgViewProps> m_props;
+  std::vector<OverlayClipRecord> m_overlayClips;
   std::vector<TextRecord> m_textRecords;
   std::vector<MarkerRefRecord> m_markerRefs;
   std::unordered_map<std::wstring, MarkerDef> m_markerDefs;  // key = Marker 的 id

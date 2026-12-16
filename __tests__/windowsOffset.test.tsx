@@ -12,6 +12,7 @@ import Svg, {
   Path,
   FeFlood,
   SvgXml,
+  Text,
 } from '../src';
 
 function translation(root: ReactTestInstance, dx: number, dy: number) {
@@ -224,5 +225,62 @@ describe('Windows offset filter', () => {
       </>
     );
     expect(root.findAllByType(Rect)).toHaveLength(0);
+  });
+
+  it.each([
+    { translateX: 60 },
+    { style: { transform: 'translate(60 0)' } },
+    { style: [{ fill: 'red' }, { transform: 'translate(60 0)' }] },
+  ])('keeps the crop in the transformed coordinate system for %j', (props) => {
+    const root = draw(
+      <>
+        <Filter id="f">
+          <FeOffset dx={1} />
+        </Filter>
+        <Rect width={20} height={20} filter="url(#f)" {...props} />
+      </>
+    );
+    const outer = translation(root, 60, 0);
+    expect(outer.findByType(ClipPath).findByType(Rect).props.x).toBe(-2);
+    expect(
+      translation(outer, 1, 0).findByType(Rect).props.translateX
+    ).toBeUndefined();
+  });
+
+  it('resolves style filters in XML without discarding paint', () => {
+    const root = renderer.create(
+      <SvgXml
+        xml={
+          '<svg viewBox="0 0 200 100"><filter id="f"><feOffset dx="1"/></filter><rect style="fill:red;filter:url(#f)" width="20" height="20"/></svg>'
+        }
+      />
+    ).root;
+    expect(root.findAllByType(ClipPath)).toHaveLength(1);
+    expect(translation(root, 1, 0).findByType(Rect).props.style.fill).toBe(
+      'red'
+    );
+  });
+
+  it('shares the stationary crop between text and marker-bearing paths', () => {
+    const root = draw(
+      <>
+        {definition}
+        <G filter="url(#move)" transform="translate(30 0)">
+          <Text x={10} y={70}>
+            Label
+          </Text>
+          <Path d="M10 70H80" markerEnd="url(#tip)" />
+        </G>
+      </>
+    );
+    const outer = translation(root, 30, 0);
+    const clip = outer.findByType(ClipPath);
+    const shifted = translation(
+      outer.findByProps({ clipPath: clip.props.id }),
+      20,
+      -10
+    );
+    expect(shifted.findByType(Path).props.markerEnd).toBe('url(#tip)');
+    expect(shifted.findByType(Text).props.x).toBe(10);
   });
 });

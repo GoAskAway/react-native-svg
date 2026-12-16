@@ -10,6 +10,7 @@ import Filter, { FilterProps } from './filters/Filter';
 import FeOffset, { FeOffsetProps } from './filters/FeOffset';
 import { FilterPrimitiveCommonProps } from './filters/FilterPrimitive';
 import { ClipProps, NumberProp, TransformProps } from '../lib/extract/types';
+import { propsAndStyles } from '../lib/extract/extractProps';
 import { idPattern } from '../lib/util';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -21,6 +22,7 @@ type Target = React.ReactElement<
     TransformProps & {
       children?: React.ReactNode;
       filter?: string;
+      style?: unknown;
       id?: string;
       cx?: NumberProp;
       cy?: NumberProp;
@@ -97,6 +99,40 @@ function singleOffset(filter: FilterProps) {
 
 type Definition = { filter: FilterProps; offset: Offset };
 
+// Move transforms with the crop. Shape coordinates (x/y) stay on the shape.
+const outerKeys = [
+  'transform',
+  'translate',
+  'translateX',
+  'translateY',
+  'rotation',
+  'scale',
+  'scaleX',
+  'scaleY',
+  'skew',
+  'skewX',
+  'skewY',
+  'origin',
+  'originX',
+  'originY',
+  'clipPath',
+  'clipRule',
+] as const;
+
+function splitProps(node: Target) {
+  const props = propsAndStyles(node.props) as Target['props'];
+  const keys =
+    node.type === G ? ([...outerKeys, 'x', 'y'] as const) : outerKeys;
+  const outer: TransformProps & ClipProps = {};
+  const inner: Partial<Target['props']> = { filter: undefined };
+  for (const key of keys) {
+    if (props[key] == null) continue;
+    Object.assign(outer, { [key]: props[key] });
+    inner[key] = undefined;
+  }
+  return { outer, inner };
+}
+
 function applyOffset(
   node: Target,
   { filter, offset: p }: Definition,
@@ -118,13 +154,9 @@ function applyOffset(
     return node;
   if (clip.width <= 0 || clip.height <= 0) return null;
 
-  const { transform, clipPath, clipRule } = node.props;
+  const { outer: groupProps, inner } = splitProps(node);
   return (
-    <G
-      key={node.key}
-      transform={transform}
-      clipPath={clipPath}
-      clipRule={clipRule}>
+    <G key={node.key} {...groupProps}>
       <Defs>
         <ClipPath id={id}>
           <Rect {...clip} />
@@ -132,11 +164,7 @@ function applyOffset(
       </Defs>
       <G clipPath={'url(#' + id + ')'}>
         <G transform={[1, 0, 0, 1, dx, dy]}>
-          {React.cloneElement(node, {
-            filter: undefined,
-            transform: undefined,
-            clipPath: undefined,
-          })}
+          {React.cloneElement(node, inner)}
         </G>
       </G>
     </G>
@@ -170,7 +198,7 @@ export default function windowsOffset(
   let index = 0;
   function render(child: React.ReactNode): React.ReactNode {
     if (!React.isValidElement<Target['props']>(child)) return child;
-    const { filter, id: name } = child.props;
+    const { filter, id: name } = propsAndStyles(child.props) as Target['props'];
     if (child.type === Filter && name && filters.has(name)) return null;
     const node = container(child)
       ? React.cloneElement(
