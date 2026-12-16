@@ -1,7 +1,4 @@
 #import "RNSVGFeOffset.h"
-#if TARGET_OS_OSX
-#import "RNSVGRenderUtils.h"
-#endif
 
 #ifdef RCT_NEW_ARCH_ENABLED
 #import <React/RCTConversions.h>
@@ -115,14 +112,7 @@ using namespace facebook::react;
 
   // reset ctm translation
   CGAffineTransform contextTransform = CGAffineTransformConcat(ctm, CGAffineTransformMakeTranslation(-ctm.tx, -ctm.ty));
-#if !TARGET_OS_OSX // [macOS]
   CGPoint translate = CGPointMake(dx, dy);
-#else // [macOS
-  CGPoint translate = CGPointMake(dx, dy);
-  CGFloat scale = [RNSVGRenderUtils getScreenScale];
-  CGAffineTransform screenScaleCTM = CGAffineTransformMake(scale, 0, 0, scale, 0, 0);
-  translate = CGPointApplyAffineTransform(translate, screenScaleCTM);
-#endif // macOS]
   translate = CGPointApplyAffineTransform(translate, contextTransform);
   CGAffineTransform transform = CGAffineTransformMakeTranslation(translate.x, translate.y);
 

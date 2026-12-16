@@ -149,8 +149,8 @@ using namespace facebook::react;
   RNSVGUIGraphicsBeginImageContextWithOptions(size, NO, 1.0);
   CGContextRef cropContext = UIGraphicsGetCurrentContext();
 #if TARGET_OS_OSX
-  CGFloat scale = [RNSVGRenderUtils getScreenScale];
-  CGContextScaleCTM(cropContext, scale, scale);
+  // getMaskFromRect already maps the path to device pixels, including scale and orientation.
+  CGContextConcatCTM(cropContext, CGAffineTransformInvert(CGContextGetCTM(cropContext)));
 #else
   CGContextTranslateCTM(cropContext, 0, size.height);
   CGContextScaleCTM(cropContext, 1, -1);
