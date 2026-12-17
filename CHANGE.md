@@ -1,5 +1,26 @@
 # CHANGE
 
+## 15.15.5-goaskaway.2
+
+本版基于 `15.15.5-goaskaway.1`，合并以下四项改动。各节保留了复现条件和实现细节。
+
+| 平台 | 变更 | 回归检查 |
+| --- | --- | --- |
+| macOS · [#1](https://github.com/GoAskAway/react-native-svg/pull/1) | 消除遮罩合成时的 Y 轴翻转，按整数像素尺寸合成，避免非整数缩放时重采样。 | D2 的 `table -> c` 连线应从容器底部接到箭头。Mask 示例中的蓝线应连接两个圆点。 |
+| macOS · [#2](https://github.com/GoAskAway/react-native-svg/pull/2) | 滤镜裁剪和 `feOffset` 只应用一次设备变换，修复裁剪翻转、内容消失和偏移翻倍。 | 在 1× 和 2× 下检查 FeOffset 示例，偏移后的蓝色矩形应填满黑框。 |
+| iOS、macOS · [#3](https://github.com/GoAskAway/react-native-svg/pull/3) | `dy` 百分比改按高度计算，`dx` 仍按宽度计算。 | 250 × 200 的 viewBox 中，20% 的水平偏移和 25% 的垂直偏移均为 50。 |
+| Windows Fabric、Paper · [#4](https://github.com/GoAskAway/react-native-svg/pull/4) | 支持单步 `feOffset`、矩形裁剪、JSX 和 XML 样式中的滤镜引用。变换与裁剪框一起移动，Fabric 单独绘制的文字和箭头也应用父组矩形裁剪。 | 检查嵌套变换、同一滤镜的多个引用，以及文字和箭头是否越过裁剪边界。 |
+
+Android 原生实现未改动。Windows 暂不支持通用滤镜链，Fabric 仍不支持通用 SVG 遮罩。
+本版将 `CHANGE.md` 纳入 npm 包，安装后可从 README 打开详细记录。
+
+### 验证范围
+
+- JS 构建、TypeScript、改动文件的静态检查、16 个 Windows 滤镜组件测试和 19 个触摸测试通过。
+- Apple 侧使用独立原生测试验证长度、遮罩和滤镜。Windows 侧检查了传给原生的属性，
+  并用模拟绘图上下文验证裁剪层的嵌套、变换与恢复。四端完整宿主未实测。
+- CSS 的两个既有快照在本版与合并前的基线上均失败，差异一致，未更新快照。
+
 ## Windows Fabric / Paper 的单步 feOffset
 
 两套 Windows 渲染器都将原生 Filter 和 FeOffset 注册为不支持的组件。

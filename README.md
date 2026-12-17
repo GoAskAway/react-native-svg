@@ -2,6 +2,15 @@
 
 GoAskAway's fork of [`react-native-svg`](https://github.com/software-mansion/react-native-svg), based on **v15.15.5**.
 
+## 15.15.5-goaskaway.2
+
+- **macOS** keeps masked D2 lines aligned with their arrowheads at fractional scales. Filter crops and offsets now apply the device transform once.
+- **iOS and macOS** resolve percentage `dy` against the viewport height in `feOffset`.
+- **Windows Fabric and Paper** support a single `feOffset` on `SourceGraphic` with rectangular clipping. JSX and SVG XML can specify the filter directly or through styles. Fabric also clips separately drawn text and markers.
+- **Android** keeps its existing native implementation.
+
+On Windows, define the filter inside the SVG. Use a viewBox or numeric viewport dimensions for percentages. Object bounds are available for rectangles, images, circles and ellipses. For paths and groups, set `filterUnits="userSpaceOnUse"` and keep `primitiveUnits="userSpaceOnUse"`. General filter chains and Fabric SVG masks remain unsupported.
+
 ## Changes vs. upstream
 
 ### Windows (Fabric renderer)
