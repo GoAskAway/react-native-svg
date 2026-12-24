@@ -18,6 +18,23 @@ Regression check in `__tests__/xml.test.tsx`: parsing
 `font-family: &quot;trebuchet ms&quot;, verdana, arial; font-size: 16px; font-weight: 400;`
 must preserve the quoted font name, fallback fonts, size and weight.
 
+### Windows Fabric · Keep inherited text sizes stable
+
+A span without its own font size could inherit an arbitrary positive value
+from uninitialized memory. DirectWrite could then lay out text far outside the
+visible SVG. Initialize the native length to zero so the existing inheritance
+logic keeps the parent size. Explicit positive sizes still override the parent.
+
+Regression check: launch a fresh renderer several times with the following SVG.
+Both labels should remain visible at size 18, with the second at (170, 60).
+
+```xml
+<svg width="480" height="126" xmlns="http://www.w3.org/2000/svg">
+  <text x="40" y="30" dx="6" dy="4" font-size="18">Numeric</text>
+  <text x="165" y="54" font-size="18"><tspan dx="5" dy="6">Inherited</tspan></text>
+</svg>
+```
+
 ## 15.15.5-goaskaway.2
 
 本版基于 `15.15.5-goaskaway.1`，合并以下四项改动。各节保留了复现条件和实现细节。

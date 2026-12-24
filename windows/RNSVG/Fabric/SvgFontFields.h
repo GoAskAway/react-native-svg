@@ -13,7 +13,7 @@ struct SvgFontFields {
   REACT_FIELD(fontFamily)
   std::wstring fontFamily;
   REACT_FIELD(fontSize)
-  D2D1_SVG_LENGTH fontSize;
+  D2D1_SVG_LENGTH fontSize{};
   REACT_FIELD(fontWeight)
   std::wstring fontWeight;
   REACT_FIELD(fontStyle)
