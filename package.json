@@ -1,5 +1,5 @@
 {
-  "version": "15.15.5-goaskaway.2",
+  "version": "15.15.5-goaskaway.3",
   "name": "@goaskaway/react-native-svg",
   "description": "SVG library for react-native — fork of react-native-svg with Windows Fabric text rendering fixes",
   "homepage": "https://github.com/GoAskAway/react-native-svg#readme",

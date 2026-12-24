@@ -1,8 +1,8 @@
 # CHANGE
 
-## Unreleased
+## 15.15.5-goaskaway.3
 
-### Fabric · Preserve text coordinates with SVG units
+### Fabric · [#6](https://github.com/GoAskAway/react-native-svg/pull/6) · Preserve text coordinates with SVG units
 
 Restore the upstream mixed lists for `x`, `y`, `dx`, `dy` and `rotate` on `Text`
 and `TSpan`. Numeric-only Fabric props discarded unit-bearing lengths before
@@ -30,7 +30,7 @@ Regression check in `__tests__/xml.test.tsx`: parsing
 `font-family: &quot;trebuchet ms&quot;, verdana, arial; font-size: 16px; font-weight: 400;`
 must preserve the quoted font name, fallback fonts, size and weight.
 
-### Windows Fabric · Keep inherited text sizes stable
+### Windows Fabric · [#7](https://github.com/GoAskAway/react-native-svg/pull/7) · Keep inherited text sizes stable
 
 A span without its own font size could inherit an arbitrary positive value
 from uninitialized memory. DirectWrite could then lay out text far outside the
