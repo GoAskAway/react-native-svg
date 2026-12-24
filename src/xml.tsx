@@ -178,6 +178,34 @@ export const camelCase = (phrase: string) =>
 
 export type Styles = { [property: string]: string };
 
+const xmlEntities: Record<string, string> = {
+  quot: '"',
+  apos: "'",
+  amp: '&',
+  lt: '<',
+  gt: '>',
+};
+
+function decodeStyleAttribute(style: string): string {
+  // Resolve XML references before CSS treats their semicolons as separators.
+  return style.replace(
+    /&(quot|apos|amp|lt|gt|#x[0-9a-fA-F]+|#[0-9]+);/g,
+    (_, name: string) => {
+      if (name[0] !== '#') {
+        return xmlEntities[name];
+      }
+      const code =
+        name[1] === 'x'
+          ? parseInt(name.slice(2), 16)
+          : parseInt(name.slice(1), 10);
+      if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+        throw new Error(`Invalid XML character reference: &${name};`);
+      }
+      return String.fromCodePoint(code);
+    }
+  );
+}
+
 export function getStyle(string: string): Styles {
   const style: Styles = {};
   const declarations = string.split(';').filter((v) => v.trim());
@@ -351,8 +379,8 @@ export function parse(source: string, middleware?: Middleware): JsxAST | null {
 
     const { style } = props;
     if (typeof style === 'string') {
-      element.styles = style;
-      props.style = getStyle(style);
+      element.styles = decodeStyleAttribute(style);
+      props.style = getStyle(element.styles);
     }
 
     let selfClosing = false;
