@@ -2,6 +2,14 @@
 
 GoAskAway's fork of [`react-native-svg`](https://github.com/software-mansion/react-native-svg), based on **v15.15.5**.
 
+## 15.15.5-goaskaway.3
+
+- **SVG XML** parses escaped quotes in Mermaid font names and preserves semicolons and colons inside quoted strings and CSS functions.
+- **Apple Fabric** preserves text coordinates with units such as `1em` and `25%`, fixing misplaced Mermaid Gantt dates on macOS.
+- **Windows Fabric** keeps text visible when a child span inherits its font size.
+
+Regenerate native code and rebuild the app when upgrading. Windows Fabric still requires numeric text offsets.
+
 ## 15.15.5-goaskaway.2
 
 - **macOS** keeps masked D2 lines aligned with their arrowheads at fractional scales. Filter crops and offsets now apply the device transform once.
@@ -24,7 +32,6 @@ On Windows, define the filter inside the SVG. Use a viewBox or numeric viewport 
 4. **`<marker>` is no longer painted as content** — markers are definitions, and d2/mermaid emit theirs outside `<defs>`, which used to paint stray arrowheads at the canvas origin.
 5. **`mask` / `clipPath` that are direct `<svg>` children** — still registered, but no longer painted over the diagram (d2's mask used to cover the connection lines).
 6. **Mask / filter offscreen bitmaps** — now sized and placed correctly; masked content (e.g. d2's connection lines) used to be drawn outside the bitmap and vanished. The placement is derived from the content's bounding box, which also handles UIKit's flipped CTM (iOS).
-7. **Build** — added a `std::vector<Float>` overload so the shared text props code compiles with the codegen output of this fork's specs.
 
 ## Usage
 
@@ -36,4 +43,4 @@ npm install @goaskaway/react-native-svg@goaskaway
 
 Windows Fabric hosts additionally need to build `RNSVG.dll` from the package's `windows/` directory.
 
-See [CHANGE.md](./CHANGE.md) for detailed root-cause write-ups and build notes (in Chinese).
+See [CHANGE.md](./CHANGE.md) for detailed root-cause write-ups and build notes.
