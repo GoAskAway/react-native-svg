@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fabric · Preserve text coordinates with SVG units
+
+Restore the upstream mixed lists for `x`, `y`, `dx`, `dy` and `rotate` on `Text`
+and `TSpan`. Numeric-only Fabric props discarded unit-bearing lengths before
+Apple text layout could resolve them. Regenerate native code and rebuild the
+app when upgrading. Windows keeps its own numeric coordinate reader.
+
+Regression check on macOS at font size 10 and viewport height 200: `dy="1em"`
+must place a Gantt date at the same baseline as `dy="10"`, and `dy="25%"`
+must move the baseline by 50. The Windows renderer still requires numeric
+offsets for this layout.
+
 ### XML · [#5](https://github.com/GoAskAway/react-native-svg/pull/5) · Fix Mermaid sequence diagrams with quoted font names
 
 The shared SVG parser now decodes XML entities and numeric character references in
