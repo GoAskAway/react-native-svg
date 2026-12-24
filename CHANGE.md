@@ -8,6 +8,12 @@ The shared SVG parser now decodes XML entities and numeric character references 
 inline `style` attributes before splitting CSS declarations. Previously, the semicolon
 in `&quot;` split the font name and caused a `value.trim()` error.
 
+Quoted strings and CSS functions such as `url(...)` keep embedded semicolons
+and colons. The parser skips fragments without a property name or colon.
+Style middleware receives the same once-decoded string as the declaration parser.
+Numeric references accept both `#x` and `#X` and reject invalid XML characters,
+including NUL.
+
 Regression check in `__tests__/xml.test.tsx`: parsing
 `font-family: &quot;trebuchet ms&quot;, verdana, arial; font-size: 16px; font-weight: 400;`
 must preserve the quoted font name, fallback fonts, size and weight.

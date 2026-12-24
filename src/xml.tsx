@@ -186,19 +186,30 @@ const xmlEntities: Record<string, string> = {
   gt: '>',
 };
 
+function isXmlCharacter(code: number): boolean {
+  return (
+    code === 0x9 ||
+    code === 0xa ||
+    code === 0xd ||
+    (code >= 0x20 && code <= 0xd7ff) ||
+    (code >= 0xe000 && code <= 0xfffd) ||
+    (code >= 0x10000 && code <= 0x10ffff)
+  );
+}
+
 function decodeStyleAttribute(style: string): string {
   // Resolve XML references before CSS treats their semicolons as separators.
   return style.replace(
-    /&(quot|apos|amp|lt|gt|#x[0-9a-fA-F]+|#[0-9]+);/g,
+    /&(quot|apos|amp|lt|gt|#[xX][0-9a-fA-F]+|#[0-9]+);/g,
     (_, name: string) => {
       if (name[0] !== '#') {
         return xmlEntities[name];
       }
       const code =
-        name[1] === 'x'
+        name[1] === 'x' || name[1] === 'X'
           ? parseInt(name.slice(2), 16)
           : parseInt(name.slice(1), 10);
-      if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+      if (!isXmlCharacter(code)) {
         throw new Error(`Invalid XML character reference: &${name};`);
       }
       return String.fromCodePoint(code);
@@ -206,17 +217,39 @@ function decodeStyleAttribute(style: string): string {
   );
 }
 
-export function getStyle(string: string): Styles {
+export function getStyle(source: string): Styles {
   const style: Styles = {};
-  const declarations = string.split(';').filter((v) => v.trim());
-  const { length } = declarations;
-  for (let i = 0; i < length; i++) {
-    const declaration = declarations[i];
-    if (declaration.length !== 0) {
-      const split = declaration.split(':');
-      const property = split[0];
-      const value = split[1];
-      style[camelCase(property.trim())] = value.trim();
+  let quote = '';
+  let depth = 0;
+  let start = 0;
+  let colon = -1;
+
+  // Only top-level delimiters separate declarations and property names.
+  for (let i = 0; i <= source.length; i++) {
+    const ch = source[i];
+    if (ch === '\\') {
+      i++;
+    } else if (quote) {
+      if (ch === quote) {
+        quote = '';
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(') {
+      depth++;
+    } else if (ch === ')' && depth > 0) {
+      depth--;
+    } else if (depth === 0 && ch === ':' && colon === -1) {
+      colon = i;
+    } else if (depth === 0 && (ch === ';' || i === source.length)) {
+      if (colon !== -1) {
+        const property = source.slice(start, colon).trim();
+        if (property) {
+          style[camelCase(property)] = source.slice(colon + 1, i).trim();
+        }
+      }
+      start = i + 1;
+      colon = -1;
     }
   }
   return style;
