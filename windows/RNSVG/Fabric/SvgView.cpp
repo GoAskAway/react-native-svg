@@ -372,7 +372,8 @@ void RecurseRenderNode(
     ID2D1SvgDocument &document,
     ID2D1SvgElement &svgElement,
     D2D1_MATRIX_3X2_F accumulatedTransform,
-    const TextContext &inheritedTextCtx) noexcept {
+    const TextContext &inheritedTextCtx,
+    TextPosition &position) noexcept {
   for (auto const &child : view.Children()) {
     // marker 定义（RNSVGMarker）：D2D1 不渲染 <marker>，只登记定义（props + 子树），
     // 内容稍后由 DrawMarkerRecords 渲染进独立的 marker 文档并手动放置。
@@ -393,24 +394,20 @@ void RecurseRenderNode(
       }
 
       if (renderable->IsTextElement()) {
-        // text/tspan：D2D1 SVG 不支持，不 CreateChild。RecordText 收集文字信息
-        //（content + 几何 x/y/dx/dy + 累积 transform + 继承的 font/fill/anchor）到
-        // SvgView，DrawSvgDocument 画完形状后用 DWrite 自绘。仍递归子（Text 的子是
-        // TSpan）。Text 的 x/y 不做 translate 叠加，作为默认原点经 context 下传——
-        // tspan 自带 x 时是文本坐标系绝对值，叠加会把 d2 多行标签的 x 翻倍。
-        // 可继承属性（font/textAnchor/fill/baseline/原点）：元素自身值优先合并进父链
-        // context 再传下去——JS 会把纯文本包成无 props 的 TSpan，不继承则 anchor/
-        // fontSize/fill 全丢（iOS/Android/Paper 在 native 侧走父链，Fabric 在此显式传）。
+        // Styles inherit down the tree. Position also carries over to following
+        // siblings so successive dy offsets advance one line at a time.
         TextContext childCtx = inheritedTextCtx;
         childCtx.ApplyOverrides(renderable->GetTextContext(*root));
-        renderable->RecordText(*root, childTransform, childCtx);
-        RecurseRenderNode(root, child, document, svgElement, childTransform, childCtx);
+        TextPosition childPosition = position;
+        renderable->RecordText(*root, childTransform, childCtx, childPosition);
+        RecurseRenderNode(root, child, document, svgElement, childTransform, childCtx, childPosition);
+        position.AdvanceFrom(childPosition);
       } else {
         ID2D1SvgElement &newElement = renderable->Render(*root, document, svgElement);
         auto clip = renderable->OverlayClip(document);
         if (clip) root->PushOverlayClip({clip, childTransform});
         CollectMarkerRef(root, renderable.get(), newElement, childTransform);
-        RecurseRenderNode(root, child, document, newElement, childTransform, inheritedTextCtx);
+        RecurseRenderNode(root, child, document, newElement, childTransform, inheritedTextCtx, position);
         if (clip) root->PopOverlayClip();
       }
     } else {
@@ -467,7 +464,7 @@ void RecurseRenderNode(
                   D2D1::Matrix3x2F::Translation(ox, oy) * accumulatedTransform;
             }
           }
-          RecurseRenderNode(root, child, document, *nestedElem, nestedTextTransform, inheritedTextCtx);
+          RecurseRenderNode(root, child, document, *nestedElem, nestedTextTransform, inheritedTextCtx, position);
         }
       }
     }
@@ -533,7 +530,8 @@ void SvgView::Draw(
     }
     auto renderable = child.UserData().as<RenderableView>();
     if (renderable->IsSupported()) {
-      RecurseRenderNode(this, child, *spSvgDocument, *spRoot, D2D1::Matrix3x2F::Identity(), TextContext{});
+      TextPosition position;
+      RecurseRenderNode(this, child, *spSvgDocument, *spRoot, D2D1::Matrix3x2F::Identity(), TextContext{}, position);
     }
   }
 

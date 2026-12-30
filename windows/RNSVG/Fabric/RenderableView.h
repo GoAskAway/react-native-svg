@@ -7,6 +7,7 @@
 #include "D2DHelpers.h"
 #include "SvgFontFields.h"
 #include "SvgStrings.h"
+#include "TextPosition.h"
 
 namespace winrt::Microsoft::ReactNative {
 void WriteValue(IJSValueWriter const &writer, const D2D1_SVG_LENGTH &value) noexcept;
@@ -137,10 +138,6 @@ struct TextContext {
   std::wstring baselineMode; // 空 = alphabetic（默认）；central/middle/hanging/...
   bool hasFill{false};
   D2D1::ColorF fill{0, 0, 0, 1};
-  // <text> 自身的 x/y(+dx/dy)：作为子 TSpan 的默认原点（tspan 未带 x/y 时用它；
-  // 带了则是文本坐标系里的绝对值，不能用 translate 叠加——否则 d2 多行标签 x 会翻倍）。
-  float originX{0.0f}, originY{0.0f};
-  bool originPresent{false};
 
   // 用 self 的已设置字段覆盖 *this（子元素自身值优先于继承值）。
   void ApplyOverrides(const TextContext &self) noexcept {
@@ -152,11 +149,6 @@ struct TextContext {
     if (self.hasFill) {
       hasFill = true;
       fill = self.fill;
-    }
-    if (self.originPresent) {
-      originPresent = true;
-      originX = self.originX;
-      originY = self.originY;
     }
   }
 };
@@ -235,14 +227,13 @@ struct __declspec(uuid("a03986c0-b06e-4fb8-a86e-16fcc47b2f31")) RenderableView :
   // 而是 RecurseRenderNode 时调 RecordText 收集文字信息到 SvgView，DrawSvgDocument 画完
   // 形状后用 DWrite 自绘（见 SvgView::Draw）。
   virtual bool IsTextElement() const noexcept { return false; }
-  // 收集一条文字记录（TSpan 持有 content）；inherited 是父链已合并好的可继承属性
-  //（含 <text> 的 x/y 默认原点 originX/originY）。
+  // Position advances in document order, while styles are scoped to the subtree.
   virtual void RecordText(
       SvgView &root,
       D2D1_MATRIX_3X2_F accumulatedTransform,
-      const TextContext &inherited) noexcept {}
-  // 本元素自身的可继承属性（font/fill/alignment-baseline + Text 的原点），
-  // RecurseRenderNode 会 ApplyOverrides 到父链 context 上再传给子。
+      const TextContext &inherited,
+      TextPosition &position) noexcept {}
+  // Merge this element's style into the inherited context before visiting children.
   virtual TextContext GetTextContext(const SvgView &root) const noexcept { return {}; }
   // 元素的 transform matrix（common props.matrix，6 元素）。RecurseRenderNode 累积父链
   // matrix 传给 text 的 RecordText，用于算 text 在 SVG 坐标系的位置。
