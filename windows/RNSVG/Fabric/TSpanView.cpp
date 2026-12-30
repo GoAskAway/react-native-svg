@@ -87,6 +87,7 @@ struct TSpanView : winrt::implements<TSpanView, winrt::Windows::Foundation::IIns
     // XML can put the coordinates on a wrapper and the string on a nested span.
     position.Apply(props->x, props->y, props->dx, props->dy);
     if (props->content.empty()) return;
+    position.PlaceText();
 
     // 累积 transform（父链 matrix + 自身 matrix）应用到 (x,y) → SVG 坐标系文字基线点。
     // D2D1::Matrix3x2F 继承 D2D1_MATRIX_3X2_F（布局相同），reinterpret 即可。

@@ -398,8 +398,10 @@ void RecurseRenderNode(
         // siblings so successive dy offsets advance one line at a time.
         TextContext childCtx = inheritedTextCtx;
         childCtx.ApplyOverrides(renderable->GetTextContext(*root));
-        renderable->RecordText(*root, childTransform, childCtx, position);
-        RecurseRenderNode(root, child, document, svgElement, childTransform, childCtx, position);
+        TextPosition childPosition = position;
+        renderable->RecordText(*root, childTransform, childCtx, childPosition);
+        RecurseRenderNode(root, child, document, svgElement, childTransform, childCtx, childPosition);
+        position.AdvanceFrom(childPosition);
       } else {
         ID2D1SvgElement &newElement = renderable->Render(*root, document, svgElement);
         auto clip = renderable->OverlayClip(document);
