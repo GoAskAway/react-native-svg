@@ -112,9 +112,8 @@ template <typename T>
 void setCommonRenderableProps(const T &renderableProps, RNSVGRenderable *renderableNode)
 {
   setCommonNodeProps(renderableProps, renderableNode);
-  if (RCTUIColorFromSharedColor(renderableProps.color)) {
-    [renderableNode setColor:RCTUIColorFromSharedColor(renderableProps.color)];
-  }
+  // Removing a local color restores inheritance from the caller or parent.
+  renderableNode.color = RCTUIColorFromSharedColor(renderableProps.color);
   id fill = RNSVGConvertFollyDynamicToId(renderableProps.fill);
   renderableNode.fill = [RCTConvert RNSVGBrush:fill];
   renderableNode.fillOpacity = renderableProps.fillOpacity;
