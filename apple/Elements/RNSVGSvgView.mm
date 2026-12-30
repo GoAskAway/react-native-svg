@@ -101,9 +101,8 @@ using namespace facebook::react;
   }
   self.align = RCTNSStringFromStringNilIfEmpty(newProps.align);
   self.meetOrSlice = intToRNSVGVBMOS(newProps.meetOrSlice);
-  if (RCTUIColorFromSharedColor(newProps.color)) {
-    self.color = RCTUIColorFromSharedColor(newProps.color);
-  }
+  // A root without a color has no SVG ancestor to inherit currentColor from.
+  self.color = RCTUIColorFromSharedColor(newProps.color) ?: [RNSVGColor blackColor];
   [super updateProps:props oldProps:oldProps];
 }
 
@@ -117,6 +116,7 @@ using namespace facebook::react;
   _bbWidth = 0;
   _bbHeight = 0;
   _align = nil;
+  _color = nil;
   _meetOrSlice = kRNSVGVBMOSMeet;
 
   _responsible = NO;
