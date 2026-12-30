@@ -66,25 +66,20 @@ struct TextView : winrt::implements<TextView, winrt::Windows::Foundation::IInspe
     return props->matrix;
   }
 
-  // Text 自身不持文字（在 TSpan），RecordText 空；可继承属性经 GetTextContext 下传。
+  // Start a new text layout, independent of the preceding label.
   void RecordText(
       SvgView & /*root*/,
       D2D1_MATRIX_3X2_F /*accumulatedTransform*/,
-      const TextContext & /*inherited*/) noexcept override {}
+      const TextContext & /*inherited*/,
+      TextPosition &position) noexcept override {
+    auto props = m_props.as<TextProps>();
+    position = {};
+    position.Apply(props->x, props->y, props->dx, props->dy);
+  }
 
-  // font/fill/baseline + 自身 x/y(+dx/dy) 作为子 TSpan 的默认原点（originX/originY）。
-  // tspan 自带 x/y 时是文本坐标系里的绝对值，不做 translate 叠加（避免 d2 多行标签
-  // x 翻倍），见 TSpanView::RecordText。
   TextContext GetTextContext(const SvgView &root) const noexcept override {
     auto props = m_props.as<TextProps>();
-    TextContext ctx = BuildTextContext(props->font, props->alignmentBaseline, props->fill, props->color, root);
-    auto firstOr0 = [](const std::vector<float> &v) -> float {
-      return v.empty() ? 0.0f : v[0];
-    };
-    ctx.originX = firstOr0(props->x) + firstOr0(props->dx);
-    ctx.originY = firstOr0(props->y) + firstOr0(props->dy);
-    ctx.originPresent = true;
-    return ctx;
+    return BuildTextContext(props->font, props->alignmentBaseline, props->fill, props->color, root);
   }
 };
 

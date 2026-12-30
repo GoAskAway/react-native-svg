@@ -81,24 +81,17 @@ struct TSpanView : winrt::implements<TSpanView, winrt::Windows::Foundation::IIns
   void RecordText(
       SvgView &root,
       D2D1_MATRIX_3X2_F accumulatedTransform,
-      const TextContext &inherited) noexcept override {
+      const TextContext &inherited,
+      TextPosition &position) noexcept override {
     auto props = m_props.as<TSpanProps>();
+    // XML can put the coordinates on a wrapper and the string on a nested span.
+    position.Apply(props->x, props->y, props->dx, props->dy);
     if (props->content.empty()) return;
 
-    // x/y/dx/dy 是 number 数组，取首值。tspan 自带 x/y 时是文本坐标系里的绝对值；
-    // 未带时用 <text> 的原点（originX/originY，dot/echarts 等单行标签全靠它）。
-    // dy 按相对增量处理（d2 多行每行 dy=行高增量，从 text 基线累加）。
-    auto firstOr0 = [](const std::vector<float> &v) -> float {
-      return v.empty() ? 0.0f : v[0];
-    };
-    float tx = !props->x.empty() ? props->x[0] + firstOr0(props->dx)
-                                 : inherited.originX + firstOr0(props->dx);
-    float ty = !props->y.empty() ? props->y[0] + firstOr0(props->dy)
-                                 : inherited.originY + firstOr0(props->dy);
     // 累积 transform（父链 matrix + 自身 matrix）应用到 (x,y) → SVG 坐标系文字基线点。
     // D2D1::Matrix3x2F 继承 D2D1_MATRIX_3X2_F（布局相同），reinterpret 即可。
     const D2D1::Matrix3x2F &m = reinterpret_cast<const D2D1::Matrix3x2F &>(accumulatedTransform);
-    D2D1_POINT_2F pos = m.TransformPoint({tx, ty});
+    D2D1_POINT_2F pos = m.TransformPoint({position.x, position.y});
 
     TextRecord rec;
     rec.content = props->content;
